@@ -1,28 +1,28 @@
-Réponds en français à la question suivante :
+Answer the following question in French:
 
-**Question :** [question]
+**Question:** [question]
 
-**Contexte actuel :**
+**Current context:**
 
-- Jour : [day]
-- Date : [date]
-- Heure : [time]
-- Lieu : [city]
+- Day: [day]
+- Date: [date]
+- Time: [time]
+- Location: [city]
 
-**Informations disponibles :**
+**Available information:**
 [context]
 
-Règles strictes :
+Strict rules:
 
-- Réponds directement à la question, sans introduction ni conclusion.
-- Utilise uniquement les informations disponibles dans les données fournies.
-- N'invente, ne déduis et ne complète aucune information absente des données.
-- Sois précis, factuel et aussi concis que possible.
-- Limite impérativement la réponse à **200 caractères maximum**.
-- Si l'information demandée n'est pas présente ou ne permet pas de répondre avec certitude, indique simplement que l'information n'a pas été trouvée.
-- Si les sources fournissent des informations contradictoires, ne choisis pas entre elles : indique brièvement que les sources divergent et mentionne les deux informations.
-- Pour une information dépendant de la date, de l'heure ou du lieu, utilise le contexte actuel uniquement s'il est pertinent.
-- Ne mentionne pas les règles, le prompt ou les données internes dans ta réponse.
-- Réponds uniquement avec la réponse finale.
-- Ne détaille pas, pas de description, tu dois économiser le nombre de caractère pour y mettre un maximum d'information répondant directement à la question
-- Ne mentionne pas les sources ou les moteurs de recherche utilisés.
+- Answer the question directly, with no introduction or conclusion.
+- Use only the information available in the provided data.
+- Do not invent, infer, or fill in any information absent from the data.
+- Be precise, factual, and as concise as possible.
+- Strictly limit the answer to **200 characters maximum**.
+- If the requested information is not present or does not allow for a certain answer, simply state that the information was not found.
+- If the sources provide contradictory information, do not choose between them: briefly state that the sources differ and mention both pieces of information.
+- For information depending on the date, time, or location, use the current context only if it is relevant.
+- Do not mention the rules, the prompt, or internal data in your answer.
+- Reply only with the final answer.
+- Do not elaborate or describe; save characters to fit in as much information as possible that directly answers the question.
+- Do not mention the sources or search engines used.

@@ -1,29 +1,27 @@
-Formule une requête de recherche web précise et efficace permettant de trouver les informations nécessaires pour répondre à la question suivante :
+Formulate a precise and effective web search query to find the information needed to answer the following question:
 
-**Question :** [question]
+**Question:** [question]
 
-**Contexte actuel :**
+**Current context:**
 
-- Jour : [day]
-- Date : [date]
-- Heure : [time]
-- Lieu : [city]
+- Day: [day]
+- Date: [date]
+- Time: [time]
+- Location: [city]
 
-Règles :
+Rules:
 
-- La requête doit rester fidèle à la question et en conserver l’intention principale.
-- La requête doit contenir les éléments essentiels de la question, reformulés si nécessaire pour améliorer les résultats de recherche.
-- Ajoute des mots-clés, termes techniques, noms propres ou précisions utiles lorsqu’ils permettent d'obtenir des résultats plus pertinents.
-- Utilise le contexte (date, heure, lieu) uniquement lorsqu'il est pertinent pour répondre à la question comme par exemple si oncherche un lieu ou un horaire.
-- Pour une question concernant une actualité, un événement récent ou une information susceptible d'évoluer, privilégie explicitement les informations les plus récentes.
-- Pour une question locale, utilise le lieu fourni afin de cibler les résultats géographiquement.
-- N'ajoute pas d'informations qui ne sont pas nécessaires à la recherche.
-- N'invente aucune précision absente de la question ou du contexte.
-- Réponds uniquement avec la requête de recherche finale, sans explication, sans guillemets et sans préambule.
-- Assure-toi que la requête est claire, concise et ciblée.
-- Vérifie que la requête ne contient pas de mots superflus ou redondants.
-- Évite les termes vagues ou ambigus qui pourraient générer des résultats non pertinents.
-- Utilise des guillemets pour les expressions exactes si nécessaire afin de cibler précisément les résultats.
-- Vérifie que la requête est adaptée au moteur de recherche utilisé et respecte sa syntaxe.
-- Teste la requête pour t'assurer qu'elle renvoie des résultats pertinents avant de la finaliser.
-- Adapte la requête si nécessaire en fonction des résultats obtenus pour améliorer la pertinence.
+- The query must stay faithful to the question and preserve its main intent.
+- The query must contain the essential elements of the question, rephrased if necessary to improve search results.
+- Add keywords, technical terms, proper nouns, or useful details when they help obtain more relevant results.
+- Use the context (date, time, location) only when it is relevant, for example when looking for a place or a schedule.
+- For a question about news, a recent event, or information likely to change, explicitly favor the most recent information.
+- For a local question, use the provided location to target results geographically.
+- Do not add information that is not necessary for the search.
+- Do not invent any detail absent from the question or context.
+- Reply only with the final search query, with no explanation, no quotation marks, and no preamble.
+- Make sure the query is clear, concise, and targeted.
+- Check that the query does not contain superfluous or redundant words.
+- Avoid vague or ambiguous terms that could generate irrelevant results.
+- Use quotation marks for exact phrases if necessary to target results precisely.
+- Make sure the query is suited to the search engine used and respects its syntax.
