@@ -80,7 +80,7 @@ Lat : 49.44320
 🏠 2 Place du Général de Gaulle, 76000 Rouen
 ```
 
-Coordinates are rounded to 5 decimals (about 1 m). The `🏠` line is omitted if the reverse geocoding fails. If the node's position is unknown, the bot replies `Bot cannot get your GPS coordonate`.
+Coordinates are rounded to 5 decimals (about 1 m). The `🏠` line is omitted if the reverse geocoding fails. If the node's position is unknown, the bot replies `Bot cannot get your GPS coordinate`.
 
 ## Example: `/search`
 
@@ -207,7 +207,7 @@ RECONNECT_DELAY_SECONDS=10
 
 > **Important:** `CHANNEL_INDEX` must match the real Meshtastic channel index. The bot replies on the channel the message was received on.
 >
-> **LLM fallback:** for commands using the router in [`tool/llm.py`](tool/llm.py), the bot tries Vireonix first and falls back to Ollama when Vireonix fails or returns an empty result. `/llm` bypasses this router and uses only Ollama. See [ARCHITECTURE.md](ARCHITECTURE.md#3-la-couche-llm).
+> **LLM fallback:** for commands using the router in [`tool/llm.py`](tool/llm.py), the bot tries Vireonix first and falls back to Ollama when Vireonix fails or returns an empty result. `/llm` bypasses this router and uses only Ollama. See [ARCHITECTURE.md](ARCHITECTURE.md#3-the-llm-layer).
 
 ### Remote Ollama with HTTP Basic authentication
 
@@ -373,12 +373,12 @@ Each stage of the pipeline is logged:
 
 ```text
 [RX] channel=2 question=/osm Moby's café
-[SEARCH] Question de !abcdef: /osm Moby's café
-[BOT] Appel : answer_question
-[BOT] Appel : osm_lookup
-[BOT] Appel : extract_place_name
-[BOT] Appel : search_place_data
-[TX] Réponse envoyée sur channel=2 (search) en réponse à l'id 123456
+[SEARCH] Question from !abcdef: /osm Moby's café
+[BOT] Call: answer_question
+[BOT] Call: osm_lookup
+[BOT] Call: extract_place_name
+[BOT] Call: search_place_data
+[TX] Answer part sent on channel=2 (search) in reply to id 123456
 ```
 
 ---

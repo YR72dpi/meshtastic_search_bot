@@ -59,12 +59,12 @@ def _should_retry(status_code: int, payload: Any) -> bool:
 
 
 def call_vireonix(prompt: str) -> str:
-    """Appel au service Vireonix selon l'API OpenAI-compatible publique, avec 2 tentatives et backoff."""
+    """Call to the Vireonix service via its public OpenAI-compatible API, with 2 attempts and backoff."""
     if not VIREONIX_URL:
-        raise RuntimeError("Vireonix non configuré (VIREONIX_URL vide)")
+        raise RuntimeError("Vireonix not configured (VIREONIX_URL empty)")
 
     headers = {"Content-Type": "application/json"}
-    # La doc Vireonix indique qu'aucune clé n'est requise pour l'usage public.
+    # The Vireonix docs state that no key is required for public usage.
     if VIREONIX_API_KEY:
         headers["Authorization"] = f"Bearer {VIREONIX_API_KEY}"
 
@@ -77,7 +77,7 @@ def call_vireonix(prompt: str) -> str:
     last_error: Exception | None = None
     for attempt in range(2):
         try:
-            print(f"[BOT] Appel : call_vireonix (essai {attempt + 1}/2)", flush=True)
+            print(f"[BOT] Call: call_vireonix (attempt {attempt + 1}/2)", flush=True)
             response = requests.post(
                 VIREONIX_URL,
                 headers=headers,
@@ -93,14 +93,14 @@ def call_vireonix(prompt: str) -> str:
             if response.status_code == 200:
                 result = _extract_content(data).strip()
                 if not result:
-                    raise ValueError("Réponse Vireonix vide ou non exploitable")
-                print(f"[VIREONIX] Résultat : {result}", flush=True)
+                    raise ValueError("Empty or unusable Vireonix response")
+                print(f"[VIREONIX] Result: {result}", flush=True)
                 return result
 
             if attempt < 1 and _should_retry(response.status_code, data):
                 delay = 2 ** attempt
                 print(
-                    f"[VIREONIX] Retry après {delay}s (status={response.status_code}, error={data.get('error') if isinstance(data, dict) else data})",
+                    f"[VIREONIX] Retry after {delay}s (status={response.status_code}, error={data.get('error') if isinstance(data, dict) else data})",
                     flush=True,
                 )
                 time.sleep(delay)
@@ -110,11 +110,11 @@ def call_vireonix(prompt: str) -> str:
         except requests.RequestException as exc:
             last_error = exc
             if attempt < 1 and isinstance(exc, requests.HTTPError):
-                # HTTPError peut masquer un 429 ou 5xx ; si la requête est retryable, on retente.
+                # HTTPError can mask a 429 or 5xx; if the request is retryable, retry it.
                 status_code = exc.response.status_code if exc.response is not None else 0
                 if status_code in {429, 500, 502, 503, 504}:
                     delay = 2 ** attempt
-                    print(f"[VIREONIX] Retry après {delay}s (HTTP {status_code})", flush=True)
+                    print(f"[VIREONIX] Retry after {delay}s (HTTP {status_code})", flush=True)
                     time.sleep(delay)
                     continue
             raise
@@ -122,4 +122,4 @@ def call_vireonix(prompt: str) -> str:
     if last_error is not None:
         raise last_error
 
-    raise RuntimeError("Réponse Vireonix vide ou non exploitable")
+    raise RuntimeError("Empty or unusable Vireonix response")

@@ -11,7 +11,7 @@ def parse_position(value: str):
         lat, lon = float(lat.strip()), float(lon.strip())
     except ValueError as exc:
         raise argparse.ArgumentTypeError(
-            "--position doit être au format 'latitude,longitude' (ex: 49.4432,1.0993)"
+            "--position must be in 'latitude,longitude' format (e.g. 49.4432,1.0993)"
         ) from exc
 
     if (
@@ -21,8 +21,8 @@ def parse_position(value: str):
         or not (-180 <= lon <= 180)
     ):
         raise argparse.ArgumentTypeError(
-            "--position doit contenir une latitude entre -90 et 90 "
-            "et une longitude entre -180 et 180"
+            "--position must contain a latitude between -90 and 90 "
+            "and a longitude between -180 and 180"
         )
     return lat, lon
 
@@ -30,19 +30,19 @@ def parse_position(value: str):
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Teste un message Meshtastic en appelant directement la logique du bot "
-            "sans l'envoyer sur le réseau radio."
+            "Tests a Meshtastic message by calling the bot logic directly, "
+            "without sending it over the radio network."
         )
     )
     parser.add_argument(
         "message",
-        help='Message à tester, ex: "/search latest Raspberry Pi 5 model"',
+        help='Message to test, e.g.: "/search latest Raspberry Pi 5 model"',
     )
     parser.add_argument(
         "--position",
         type=parse_position,
         help=(
-            "Optionnel: position au format 'latitude,longitude' "
+            "Optional: position in 'latitude,longitude' format "
             "(latitude -90..90, longitude -180..180)"
         ),
     )
@@ -53,10 +53,10 @@ def main() -> int:
         print(f"Position: {args.position[0]}, {args.position[1]}")
 
     answers = answer_question(args.message, args.position)
-    print("\nRéponse du bot:\n")
+    print("\nBot response:\n")
 
     for index, chunk in enumerate(answers, start=1):
-        print(f"--- Partie {index}/{len(answers)} ---")
+        print(f"--- Part {index}/{len(answers)} ---")
         print(chunk)
         print()
 

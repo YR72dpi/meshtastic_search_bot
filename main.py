@@ -16,8 +16,8 @@
 
 import time
 import threading
-from pubsub import pub # type: ignore[import-not-found]  # nécessite: pip install meshtastic
-from meshtastic.tcp_interface import TCPInterface  # type: ignore[import-not-found]  # nécessite: pip install meshtastic
+from pubsub import pub # type: ignore[import-not-found]  # requires: pip install meshtastic
+from meshtastic.tcp_interface import TCPInterface  # type: ignore[import-not-found]  # requires: pip install meshtastic
 import os
 from bot import answer_question
 
@@ -26,11 +26,11 @@ MESHTASTIC_PORT = int(os.getenv("MESHTASTIC_PORT", "4403"))
 SEARCH_CHANNEL_INDEX = int(os.getenv("CHANNEL_INDEX"))
 SEARCH_CHANNEL_NAME = os.getenv("CHANNEL_NAME")
 CITY = os.getenv("CITY", "Paris, France")
-# Pause entre deux parties d'une réponse : la radio LoRa perd les paquets envoyés en rafale
+# Pause between two parts of an answer: the LoRa radio drops packets sent in a burst
 SEND_DELAY_SECONDS = float(os.getenv("SEND_DELAY_SECONDS", "5"))
 
 def get_sender_position(interface, packet):
-    """Retourne (lat, lon) du nœud expéditeur, ou None si inconnue."""
+    """Returns (lat, lon) of the sender node, or None if unknown."""
     try:
         node = interface.nodesByNum.get(packet.get("from"))
         position = (node or {}).get("position") or {}
@@ -38,48 +38,48 @@ def get_sender_position(interface, packet):
         if lat is not None and lon is not None:
             return (lat, lon)
     except Exception as e:
-        print(f"[POS] Erreur lecture position: {e}", flush=True)
+        print(f"[POS] Error reading position: {e}", flush=True)
     return None
 
 def on_receive(packet, interface):
-    print(f"\n\n\n[BOT] Appel : on_receive")
+    print(f"\n\n\n[BOT] Call: on_receive")
     
     try:
         decoded = packet.get("decoded", {})
-        # Seulement les messages texte
+        # Only text messages
         if decoded.get("portnum") != "TEXT_MESSAGE_APP":
             return
         question = decoded.get("text")
         if not question:
             return
-        # IMPORTANT :
-        # On récupère le vrai channel du paquet reçu.
+        # IMPORTANT:
+        # We retrieve the actual channel of the received packet.
         received_channel = packet.get("channel", 0)
         print(
             f"[RX] channel={received_channel} "
             f"question={question}",
             flush=True
         )
-        # On ne répond QUE sur le channel 2 / search
+        # We ONLY reply on channel 2 / search
         if received_channel != SEARCH_CHANNEL_INDEX:
             print(
-                f"[RX] Ignoré : channel {received_channel} "
-                f"(attendu {SEARCH_CHANNEL_INDEX})",
+                f"[RX] Ignored: channel {received_channel} "
+                f"(expected {SEARCH_CHANNEL_INDEX})",
                 flush=True
             )
             return
         
         sender = packet.get("fromId", "unknown")
-        # ID du message auquel on répond
+        # ID of the message we are replying to
         original_packet_id = packet.get("id")
 
         print(
-            f"[SEARCH] Question de {sender}: {question}",
+            f"[SEARCH] Question from {sender}: {question}",
             flush=True
         )
 
         position = get_sender_position(interface, packet)
-        print(f"[POS] Position de {sender}: {position}", flush=True)
+        print(f"[POS] Position of {sender}: {position}", flush=True)
 
         answers = answer_question(question, position)
 
@@ -93,33 +93,33 @@ def on_receive(packet, interface):
                     replyId=original_packet_id
                 )
             except TypeError:
-                # Ancienne version de la lib sans replyId : envoi classique
-                print("[TX] replyId non supporté, envoi sans réponse liée", flush=True)
+                # Older version of the lib without replyId: send without linking
+                print("[TX] replyId not supported, sending without linked reply", flush=True)
                 interface.sendText(
                     answer,
                     channelIndex=received_channel
                 )
 
             print(
-                f"[TX] Partie de réponse envoyée sur "
+                f"[TX] Answer part sent on "
                 f"channel={received_channel} ({SEARCH_CHANNEL_NAME}) "
-                f"en réponse à l'id {original_packet_id}",
+                f"in reply to id {original_packet_id}",
                 flush=True
             )
     except Exception as e:
-        print(f"[BOT] Erreur: {e}", flush=True)
+        print(f"[BOT] Error: {e}", flush=True)
 
 def on_connection(interface, topic=pub.AUTO_TOPIC):
 
-    print(f"[BOT] Appel : on_connection")
+    print(f"[BOT] Call: on_connection")
 
     print(
-        f"[MESHTASTIC] Connecté à "
+        f"[MESHTASTIC] Connected to "
         f"{MESHTASTIC_HOST}:{MESHTASTIC_PORT}",
         flush=True
     )
 
-    print("[MESHTASTIC] Channels locaux :", flush=True)
+    print("[MESHTASTIC] Local channels:", flush=True)
     try:
         for index, channel in enumerate(interface.localNode.channels):
             print(
@@ -128,14 +128,14 @@ def on_connection(interface, topic=pub.AUTO_TOPIC):
             )
     except Exception as e:
         print(
-            f"[MESHTASTIC] Impossible de lire les channels: {e}",
+            f"[MESHTASTIC] Unable to read channels: {e}",
             flush=True
         )
 
 connection_lost = threading.Event()
 
 def on_connection_lost(interface, topic=pub.AUTO_TOPIC):
-    print("[MESHTASTIC] Connexion perdue.", flush=True)
+    print("[MESHTASTIC] Connection lost.", flush=True)
     connection_lost.set()
 
 pub.subscribe(
@@ -155,7 +155,7 @@ RECONNECT_DELAY_SECONDS = int(os.getenv("RECONNECT_DELAY_SECONDS", "10"))
 
 def connect() -> TCPInterface:
     print(
-        f"Connexion à {MESHTASTIC_HOST}:{MESHTASTIC_PORT}...",
+        f"Connecting to {MESHTASTIC_HOST}:{MESHTASTIC_PORT}...",
         flush=True
     )
     connection_lost.clear()
@@ -164,9 +164,9 @@ def connect() -> TCPInterface:
         portNumber=MESHTASTIC_PORT
     )
     print(
-        f"Bot démarré — écoute de "
+        f"Bot started — listening on "
         f"[{SEARCH_CHANNEL_INDEX}] {SEARCH_CHANNEL_NAME}\n"
-        f"[CONFIG] Ville : {CITY}\n",
+        f"[CONFIG] City: {CITY}\n",
         flush=True
     )
     return interface
@@ -177,23 +177,23 @@ try:
     while True:
         try:
             time.sleep(5)
-            # L'interface meshtastic ferme son thread de lecture en cas
-            # d'erreur réseau (pipe cassé, reset...) sans lever ici :
-            # on détecte donc la déconnexion via le callback pubsub.
+            # The meshtastic interface closes its reading thread on a
+            # network error (broken pipe, reset...) without raising here:
+            # we therefore detect the disconnection via the pubsub callback.
             if connection_lost.is_set():
-                raise ConnectionError("Connexion meshtastic perdue")
+                raise ConnectionError("Meshtastic connection lost")
         except Exception as e:
             print(
-                f"[MESHTASTIC] Connexion perdue ({e}), "
-                f"reconnexion dans {RECONNECT_DELAY_SECONDS}s...",
+                f"[MESHTASTIC] Connection lost ({e}), "
+                f"reconnecting in {RECONNECT_DELAY_SECONDS}s...",
                 flush=True
             )
             try:
                 interface.close()
             except Exception:
                 pass
-            # Retente tant que la connexion échoue : connect() efface le flag
-            # connection_lost, donc une simple nouvelle itération ne réessaierait pas.
+            # Keep retrying while the connection fails: connect() clears the
+            # connection_lost flag, so a plain new iteration would not retry.
             while True:
                 time.sleep(RECONNECT_DELAY_SECONDS)
                 try:
@@ -201,10 +201,10 @@ try:
                     break
                 except Exception as reconnect_error:
                     print(
-                        f"[MESHTASTIC] Échec de reconnexion: {reconnect_error}",
+                        f"[MESHTASTIC] Reconnection failed: {reconnect_error}",
                         flush=True
                     )
 
 except KeyboardInterrupt:
-    print("Arrêt du bot.", flush=True)
+    print("Stopping the bot.", flush=True)
     interface.close()

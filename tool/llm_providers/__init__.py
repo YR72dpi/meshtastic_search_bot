@@ -27,7 +27,7 @@ def _provider_order(prefer: Optional[str] = None) -> List[str]:
 
 
 def call_llm(prompt: str, prefer: Optional[str] = "vireonix") -> str:
-    """Appelle le fournisseur LLM disponible avec bascule Vireonix -> Ollama."""
+    """Calls the available LLM provider, falling back from Vireonix to Ollama."""
     last_error: Optional[Exception] = None
 
     for provider in _provider_order(prefer=prefer):
@@ -37,19 +37,19 @@ def call_llm(prompt: str, prefer: Optional[str] = "vireonix") -> str:
             elif provider == "ollama":
                 text = call_ollama(prompt)
             else:
-                raise ValueError(f"Fournisseur inconnu: {provider}")
+                raise ValueError(f"Unknown provider: {provider}")
 
             normalized = _normalize_text(text)
             if normalized is None:
-                raise ValueError(f"Réponse vide depuis {provider}")
+                raise ValueError(f"Empty response from {provider}")
             return normalized
         except Exception as exc:
             last_error = exc
             logger.warning("[LLM] provider=%s failed: %s", provider, exc)
 
     if last_error is not None:
-        raise RuntimeError(f"Tous les fournisseurs LLM ont échoué. Dernier échec: {last_error}")
-    raise RuntimeError("Aucun fournisseur LLM disponible")
+        raise RuntimeError(f"All LLM providers failed. Last failure: {last_error}")
+    raise RuntimeError("No LLM provider available")
 
 
 __all__ = ["call_llm", "call_vireonix", "call_ollama"]

@@ -44,11 +44,11 @@ services:
     command:
       - |
         until ollama list; do
-          echo "Attente du démarrage d'Ollama..."
+          echo "Waiting for Ollama to start..."
           sleep 2
         done
         ollama pull "$$OLLAMA_MODEL"
-        echo "Modèle $$OLLAMA_MODEL installé !"
+        echo "Model $$OLLAMA_MODEL installed!"
 
   # the search engine
   core:

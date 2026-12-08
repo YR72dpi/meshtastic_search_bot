@@ -10,12 +10,12 @@ from opening_hours import OpeningHours
 CITY = os.getenv("CITY", "Paris")
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
-# La politique d'usage de Nominatim impose un User-Agent identifiable
-OSM_USER_AGENT = "meshtastic-search-bot/1.0 (ton@email.fr)"
+# The Nominatim usage policy requires an identifiable User-Agent
+OSM_USER_AGENT = "meshtastic-search-bot/1.0 (you@example.com)"
 TIMEZONE = ZoneInfo(os.getenv("TZ_NAME", "Europe/Paris"))
 
 def _distance_m(lat1, lon1, lat2, lon2) -> float:
-    """Distance en mètres entre deux points (Haversine)."""
+    """Distance in meters between two points (Haversine)."""
     r = 6_371_000
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp = p2 - p1
@@ -25,7 +25,7 @@ def _distance_m(lat1, lon1, lat2, lon2) -> float:
 
 
 def _is_open(result: dict):
-    """True/False d'après le tag opening_hours, None si absent ou illisible."""
+    """True/False based on the opening_hours tag, None if absent or unreadable."""
     hours = (result.get("extratags") or {}).get("opening_hours")
     if not hours:
         return None
@@ -33,14 +33,14 @@ def _is_open(result: dict):
         now = datetime.now(TIMEZONE).replace(tzinfo=None)
         return OpeningHours(hours).is_open(now)
     except Exception as e:
-        print(f"[OSM] opening_hours illisible ({hours!r}): {e}", flush=True)
+        print(f"[OSM] Unreadable opening_hours ({hours!r}): {e}", flush=True)
         return None
 
 
 def _pick_best(results: list, position=None) -> tuple[dict, bool]:
-    """Choisit le meilleur résultat : ouvert (ou horaires inconnus) en priorité,
-    le plus proche de la position si elle est connue.
-    Retourne (résultat, tous_fermés)."""
+    """Picks the best result: open (or unknown hours) first,
+    then closest to the position if it is known.
+    Returns (result, all_closed)."""
     for r in results:
         r["is_open"] = _is_open(r)
         if position:
@@ -75,8 +75,8 @@ def _nominatim(params: dict) -> list:
 
 
 def reverse_geocode(lat: float, lon: float) -> dict:
-    """Géocodage inverse : retourne le lieu OSM le plus proche, {} en cas d'échec."""
-    print("[BOT] Appel : reverse_geocode", flush=True)
+    """Reverse geocoding: returns the closest OSM place, {} on failure."""
+    print("[BOT] Call: reverse_geocode", flush=True)
 
     try:
         response = requests.get(
@@ -95,12 +95,12 @@ def reverse_geocode(lat: float, lon: float) -> dict:
         data = response.json()
         return {} if "error" in data else data
     except Exception as e:
-        print(f"[OSM] Erreur reverse: {e}", flush=True)
+        print(f"[OSM] Reverse error: {e}", flush=True)
         return {}
 
 
 def search_place_data(name: str, position=None, radii_m=(100, 250, 500, 1000, 5000, 20000)) -> dict:
-    print("[BOT] Appel : search_place_data", flush=True)
+    print("[BOT] Call: search_place_data", flush=True)
 
     try:
         closed_fallback = {}
@@ -114,30 +114,30 @@ def search_place_data(name: str, position=None, radii_m=(100, 250, 500, 1000, 50
                 results = _nominatim({
                     "q": name,
                     "viewbox": f"{lon - d_lon},{lat + d_lat},{lon + d_lon},{lat - d_lat}",
-                    "bounded": 1,   # restreint vraiment à la zone
+                    "bounded": 1,   # actually restrict to the area
                     "limit": 10,
                 })
-                print(f"[OSM] rayon {radius_m} m : {len(results)} résultat(s)", flush=True)
+                print(f"[OSM] radius {radius_m} m: {len(results)} result(s)", flush=True)
 
                 if results:
                     best, all_closed = _pick_best(results, position)
                     if not all_closed:
                         return best
-                    # tout est fermé ici : on cherche plus loin un lieu ouvert
+                    # everything is closed here: look further for an open place
                     if not closed_fallback:
                         closed_fallback = best
 
-                time.sleep(1)  # potique Nominatim : 1 requête/seconde max
+                time.sleep(1)  # Nominatim policy: max 1 request/second
 
             if closed_fallback:
                 return closed_fallback
 
-        # Repli : pas de position, ou rien trouvé autour
+        # Fallback: no position, or nothing found nearby
         results = _nominatim({"q": f"{name}, {CITY}".strip(), "limit": 10})
         if not results:
             return {}
         return _pick_best(results)[0]
 
     except Exception as e:
-        print(f"[OSM] Erreur: {e}", flush=True)
+        print(f"[OSM] Error: {e}", flush=True)
         return {}

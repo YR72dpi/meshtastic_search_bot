@@ -6,7 +6,7 @@ import requests
 CITY = os.getenv("CITY", "Paris, France")
 GEORISQUES_URL = "https://www.georisques.gouv.fr/api/v1/resultats_rapport_risque"
 GEORISQUES_USER_AGENT = "MeshtasticSearchBot/1.0"
-# Durée du cache en secondes (défaut : 7 jours)
+# Cache duration in seconds (default: 7 days)
 GEORISQUES_CACHE_TTL = int(os.getenv("GEORISQUES_CACHE_TTL", str(7 * 24 * 3600)))
 GEORISQUES_STATUSES = {
     "Risque Existant",
@@ -18,12 +18,12 @@ _cache: dict[str, tuple[float, str]] = {}
 
 
 def georisque_lookup() -> str:
-    """Liste les risques communaux existants (résultat mis en cache)."""
-    print("[BOT] Appel : georisque_lookup", flush=True)
+    """Lists the existing commune-level risks (result is cached)."""
+    print("[BOT] Call: georisque_lookup", flush=True)
 
     cached = _cache.get(CITY)
     if cached and time.monotonic() - cached[0] < GEORISQUES_CACHE_TTL:
-        print("[GEORISQUES] Résultat servi depuis le cache.", flush=True)
+        print("[GEORISQUES] Result served from cache.", flush=True)
         return cached[1]
 
     message, ok = _fetch_message()
@@ -33,7 +33,7 @@ def georisque_lookup() -> str:
 
 
 def _fetch_message() -> tuple[str, bool]:
-    """Interroge l'API ; retourne (message, succès)."""
+    """Queries the API; returns (message, success)."""
     for attempt in range(2):
         try:
             response = requests.get(
@@ -50,16 +50,16 @@ def _fetch_message() -> tuple[str, bool]:
             break
         except (requests.ConnectionError, requests.Timeout) as e:
             if attempt == 0:
-                print(f"[GEORISQUES] Connexion interrompue, nouvel essai : {e}", flush=True)
+                print(f"[GEORISQUES] Connection interrupted, retrying: {e}", flush=True)
                 time.sleep(1)
                 continue
-            print(f"[GEORISQUES] Erreur de requête : {e}", flush=True)
+            print(f"[GEORISQUES] Request error: {e}", flush=True)
             return "❌ Service Géorisques indisponible.", False
         except requests.RequestException as e:
-            print(f"[GEORISQUES] Erreur de requête : {e}", flush=True)
+            print(f"[GEORISQUES] Request error: {e}", flush=True)
             return "❌ Service Géorisques indisponible.", False
         except ValueError as e:
-            print(f"[GEORISQUES] Réponse JSON invalide : {e}", flush=True)
+            print(f"[GEORISQUES] Invalid JSON response: {e}", flush=True)
             return "❌ Réponse Géorisques invalide.", False
 
     if (
@@ -68,7 +68,7 @@ def _fetch_message() -> tuple[str, bool]:
         or not isinstance(data.get("risquesNaturels"), dict)
         or not isinstance(data.get("risquesTechnologiques"), dict)
     ):
-        print("[GEORISQUES] Format de réponse invalide.", flush=True)
+        print("[GEORISQUES] Invalid response format.", flush=True)
         return "❌ Réponse Géorisques invalide.", False
 
     risks = []

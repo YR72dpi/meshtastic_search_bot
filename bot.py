@@ -35,39 +35,39 @@ from tool.Emergency import find_case, get_cas_gestes
 CITY = os.getenv("CITY", "Paris, France")
 
 # ---------------------------------------------------------------------------
-# Étapes LLM (routeur call_llm : Vireonix puis Ollama)
+# LLM steps (call_llm router: Vireonix then Ollama)
 # ---------------------------------------------------------------------------
 
 def extract_place_name(search_result: str) -> str:
-    """Extrait le nom propre du lieu à partir d'un résultat de recherche."""
-    print("[BOT] Appel : extract_place_name", flush=True)
+    """Extracts the proper place name from a search result."""
+    print("[BOT] Call: extract_place_name", flush=True)
 
     prompt = load_prompt("extract_place_name", question=search_result)
     try:
         name = call_llm(prompt).strip().strip('"')
         return "" if name.upper() == "NONE" else name
     except Exception as e:
-        print(f"[OSM] Erreur extraction du lieu: {e}", flush=True)
+        print(f"[OSM] Place extraction error: {e}", flush=True)
         return ""
 
 
 def build_search_query(question: str) -> str:
-    """Reformule la question en requête de recherche optimisée pour SearXNG."""
-    print("[BOT] Appel : build_search_query", flush=True)
+    """Rephrases the question into an optimized search query for SearXNG."""
+    print("[BOT] Call: build_search_query", flush=True)
 
     prompt = load_prompt("generate_search_query_for_searXng", question=question)
     try:
         query = call_llm(prompt).strip()
-        print(f"[BOT] Requête reformulée : {query}", flush=True)
+        print(f"[BOT] Rephrased query: {query}", flush=True)
         return query or question.strip()
     except Exception as e:
-        print(f"[LLM] Erreur formulation requête: {e}", flush=True)
+        print(f"[LLM] Query formulation error: {e}", flush=True)
         return question.strip()
 
 
 def generate_answer(question: str, context: str) -> str:
-    """Synthétise une réponse courte à partir des résultats SearXNG."""
-    print("[BOT] Appel : generate_answer", flush=True)
+    """Synthesizes a short answer from the SearXNG results."""
+    print("[BOT] Call: generate_answer", flush=True)
 
     prompt = load_prompt(
         "generate_answer_from_searnxg",
@@ -77,16 +77,16 @@ def generate_answer(question: str, context: str) -> str:
     try:
         return call_llm(prompt)
     except Exception as e:
-        print(f"[LLM] Erreur: {e}", flush=True)
+        print(f"[LLM] Error: {e}", flush=True)
         return f"LLM inaccessible. {excerpt_ending_with_period(context)}"
 
 
 # ---------------------------------------------------------------------------
-# /search : reformulation (LLM) -> SearXNG -> synthèse (LLM)
+# /search: rephrasing (LLM) -> SearXNG -> synthesis (LLM)
 # ---------------------------------------------------------------------------
 
 def basic_search(question: str) -> str:
-    print("[BOT] Appel : basic_search", flush=True)
+    print("[BOT] Call: basic_search", flush=True)
 
     # search_query = build_search_query(question)
     # search_result = search_searxng(search_query)
@@ -101,11 +101,11 @@ def basic_search(question: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# /osm : nom propre (SearXNG + LLM) -> OpenStreetMap -> message structuré
+# /osm: proper name (SearXNG + LLM) -> OpenStreetMap -> structured message
 # ---------------------------------------------------------------------------
 
 def format_address(osm: dict) -> str:
-    """Adresse courte : préfère le détail 'address' s'il existe, sinon display_name."""
+    """Short address: prefers the 'address' detail if present, otherwise display_name."""
     details = osm.get("address")
     if isinstance(details, dict):
         street = " ".join(
@@ -121,21 +121,21 @@ def format_address(osm: dict) -> str:
         if short:
             return short
 
-    # display_name : "Nom, 38, Boulevard de l'Yser, Quartier, Ville, ..., 76000, France"
+    # display_name: "Name, 38, Boulevard de l'Yser, District, City, ..., 76000, France"
     parts = [p.strip() for p in osm.get("display_name", "").split(",")]
     if parts and parts[0] == osm.get("name"):
         parts = parts[1:]
     if not parts:
         return "Adresse inconnue"
 
-    # numéro + rue si le premier morceau est un numéro
+    # number + street if the first part is a number
     street = ", ".join(parts[:2]) if parts[0][:1].isdigit() else parts[0]
     postcode = next((p for p in parts if p.isdigit() and len(p) == 5), "")
     return f"{street}, {postcode}".strip(", ") if postcode else street
 
 
 def format_osm_message(osm: dict) -> str:
-    """Message structuré : nom, adresse, position GPS (+ horaires/téléphone si dispo)."""
+    """Structured message: name, address, GPS position (+ opening hours/phone if available)."""
     name = osm.get("name") or "Lieu"
     lines = [
         f"📍 {name}",
@@ -155,26 +155,26 @@ def format_osm_message(osm: dict) -> str:
 
 
 def osm_lookup(place_name_user: str, position=None) -> str:
-    print("[BOT] Appel : osm_lookup", flush=True)
+    print("[BOT] Call: osm_lookup", flush=True)
 
-    # Première recherche OSM
+    # First OSM search
     osm_data = search_place_data(place_name_user, position)
     if isinstance(osm_data, list):
         osm_data = osm_data[0] if osm_data else None
     if osm_data:
         return format_osm_message(osm_data)
 
-    # Recherche approfondie
-    print("[BOT] Appel : osm_lookup (deep search)", flush=True)
+    # Deeper search
+    print("[BOT] Call: osm_lookup (deep search)", flush=True)
 
     search_result = search_searxng(f"{place_name_user}, {CITY}")
     clean_place_name = extract_place_name(search_result)
 
     if not clean_place_name:
-        print("[BOT] No clean_place_name, utilisation du nom saisi",flush=True)
+        print("[BOT] No clean_place_name, using the entered name",flush=True)
         clean_place_name = place_name_user
 
-    # Deuxième recherche OSM
+    # Second OSM search
     osm_data = search_place_data(clean_place_name, position)
 
     if isinstance(osm_data, list):
@@ -190,19 +190,19 @@ def osm_lookup(place_name_user: str, position=None) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Commandes
+# Commands
 # ---------------------------------------------------------------------------
 
 def help_message(position=None) -> str:
-    print("[BOT] Appel : help_message", flush=True)
+    print("[BOT] Call: help_message", flush=True)
     return current_help(position)
 
 def github_message() -> str:
-    print("[BOT] Appel : github_message", flush=True)
+    print("[BOT] Call: github_message", flush=True)
     return f"🐙 YR72dpi/meshtastic_search_bot"
 
 def ham_relay() -> str:
-    print("[BOT] Appel : ham_relay", flush=True)
+    print("[BOT] Call: ham_relay", flush=True)
     return (
         f"📻 F5ZFF - Mont-Saint-Aignan, Rue Boucicaut\n"
         f"TX 145.6375 \n RX 145.0375 \n Shift -0.6000 \n FM \n CTCSS : 94.8\n\n"
@@ -212,9 +212,9 @@ def ham_relay() -> str:
     )
 
 def get_position(position=None) -> str :
-    print("[BOT] Appel : get_position", flush=True)
+    print("[BOT] Call: get_position", flush=True)
     if position is None:
-        return "Bot cannot get your GPS coordonate"
+        return "Bot cannot get your GPS coordinate"
 
     lat, lon = position
     message = f"Long : {lon:.5f}\nLat : {lat:.5f}"
@@ -225,7 +225,7 @@ def get_position(position=None) -> str :
     return message
 
 def emergency(arg: str) -> str:
-    print("[BOT] Appel : emergency", flush=True)
+    print("[BOT] Call: emergency", flush=True)
     if not arg:
         return "❌ Usage : /emergency [situation]"
 
@@ -235,7 +235,7 @@ def emergency(arg: str) -> str:
     return get_cas_gestes(numero)
 
 def translate(args: str) -> str:
-    print("[BOT] Appel : translate", flush=True)
+    print("[BOT] Call: translate", flush=True)
     fromToLanguage = args.split()[:2]
     sentence = ' '.join(args.split()[2:])
     
@@ -249,7 +249,7 @@ def translate(args: str) -> str:
     try:
         return call_llm(prompt)
     except Exception as e:
-        print(f"[LLM] Erreur: {e}", flush=True)
+        print(f"[LLM] Error: {e}", flush=True)
         return f"LLM inaccessible."
 
 
@@ -264,12 +264,12 @@ def llm_only(question: str) -> str:
             return "Ollama a renvoyé une réponse vide."
         return f"[{ollama.OLLAMA_MODEL}]\n{answer}"
     except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as e:
-        print(f"[OLLAMA] Erreur: {type(e).__name__}", flush=True)
+        print(f"[OLLAMA] Error: {type(e).__name__}", flush=True)
         return "Ollama est inaccessible ou a renvoyé une réponse invalide."
 
 
 def answer_question(question: str, position=None) -> list[str]:
-    print("[BOT] Appel : answer_question", flush=True)
+    print("[BOT] Call: answer_question", flush=True)
     command, args = parse_command(question)
 
     if command == "/help":

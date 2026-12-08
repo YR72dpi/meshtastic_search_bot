@@ -19,7 +19,7 @@ def download_json(url, destination):
     response = session.get(url, timeout=20)
     response.raise_for_status()
 
-    # Vérification du JSON
+    # Validate the JSON
     content = response.json()
 
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -33,14 +33,14 @@ def download_json(url, destination):
 
 
 def main():
-    # Téléchargement de l'index
+    # Download the index
     index_path = OUTPUT_DIR / "cas.json"
     data = download_json(INDEX_URL, index_path)
 
     downloaded = 0
     errors = 0
 
-    # Parcours de tous les niveaux et cas
+    # Loop through all levels and cases
     for niveau in data.get("niveaux", []):
         for cas in niveau.get("cas", []):
 
@@ -58,13 +58,13 @@ def main():
                 downloaded += 1
 
             except (requests.RequestException, ValueError) as error:
-                print(f"[ERREUR] {url}: {error}")
+                print(f"[ERROR] {url}: {error}")
                 errors += 1
 
-    print("\n--- Bilan ---")
-    print(f"Fichiers téléchargés : {downloaded + 1}")
-    print(f"Erreurs : {errors}")
-    print(f"Dossier : {OUTPUT_DIR.resolve()}")
+    print("\n--- Summary ---")
+    print(f"Downloaded files: {downloaded + 1}")
+    print(f"Errors: {errors}")
+    print(f"Folder: {OUTPUT_DIR.resolve()}")
 
 
 if __name__ == "__main__":

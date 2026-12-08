@@ -1,24 +1,24 @@
-# Architecture et fonctionnement
+# Architecture and operation
 
-Ce document décrit le fonctionnement interne du bot Meshtastic Search Bot, avec l’accent sur la logique métier, l’architecture du pipeline et le mécanisme de bascule Vireonix → Ollama.
+This document describes the internal workings of the Meshtastic Search Bot, with a focus on the business logic, the pipeline architecture and the Vireonix → Ollama fallback mechanism.
 
-Il s’agit de la version technique du projet : algorithmes, composants, flux de données et technologies utilisées.
+It is the technical version of the project: algorithms, components, data flows and technologies used.
 
-## 1. Vue d’ensemble
+## 1. Overview
 
-Le bot reçoit des messages texte sur un canal Meshtastic dédié, interprète les commandes, récupère des données externes (SearXNG, OpenStreetMap, Géorisques), puis renvoie une réponse courte adaptée au réseau LoRa.
+The bot receives text messages on a dedicated Meshtastic channel, interprets the commands, fetches external data (SearXNG, OpenStreetMap, Géorisques), then returns a short answer tailored for the LoRa network.
 
-Les composants principaux sont :
+The main components are:
 
-- Meshtastic : réception / envoi des messages
-- Bot Python : logique applicative
-- SearXNG : recherche web
-- OpenStreetMap / Nominatim : géolocalisation
-- LLM router : point d’entrée unique pour toutes les générations de texte
-- Ollama : fallback local
-- Vireonix : fournisseur prioritaire, si disponible
+- Meshtastic: message receiving / sending
+- Python bot: application logic
+- SearXNG: web search
+- OpenStreetMap / Nominatim: geolocation
+- LLM router: single entry point for all text generation
+- Ollama: local fallback
+- Vireonix: preferred provider, if available
 
-## 2. Stack technique
+## 2. Technical stack
 
 ```text
 Application layer
@@ -38,86 +38,86 @@ External services
 └── Meshtastic radio network
 ```
 
-Les responsabilités sont séparées :
+Responsibilities are separated:
 
-- `bot.py` : orchestration des commandes
-- `tool/llm.py` : couche d’abstraction LLM
-- `tool/llm_providers/*.py` : clients fournisseur
-- `tool/*.py` : intégrations de services externes
-- `prompt/*.md` : modèles de prompts
+- `bot.py`: command orchestration
+- `tool/llm.py`: LLM abstraction layer
+- `tool/llm_providers/*.py`: provider clients
+- `tool/*.py`: external service integrations
+- `prompt/*.md`: prompt templates
 
-## 3. La couche LLM
+## 3. The LLM layer
 
-Le point d’entrée unique est :
+The single entry point is:
 
 - `tool/llm.py`
 
-La fonction `call_llm(prompt)` centralise tous les appels LLM du projet.
+The `call_llm(prompt)` function centralizes all LLM calls in the project.
 
-Le flux est le suivant :
+The flow is as follows:
 
-1. Le bot appelle `call_llm(...)`
-2. Le routeur tente Vireonix en premier
-3. Si Vireonix échoue (erreur réseau, timeout, `429`, `5xx`, réponse vide ou invalide), le routeur retente une fois ou deux selon la logique de retry
-4. S’il continue à échouer, le routeur bascule sur Ollama
-5. Si Ollama fonctionne, la réponse est renvoyée
-6. Si les deux fournisseurs échouent, une erreur explicite remonte vers l’appelant
+1. The bot calls `call_llm(...)`
+2. The router tries Vireonix first
+3. If Vireonix fails (network error, timeout, `429`, `5xx`, empty or invalid response), the router retries once or twice depending on the retry logic
+4. If it keeps failing, the router falls back to Ollama
+5. If Ollama works, the answer is returned
+6. If both providers fail, an explicit error propagates back to the caller
 
-Le but est d’éviter de dupliquer la logique de fallback dans chaque fonction du projet.
+The goal is to avoid duplicating the fallback logic in every function of the project.
 
-### Fichiers concernés
+### Relevant files
 
 ```text
 tool/
-├── llm.py                  # routeur global public
+├── llm.py                  # public global router
 ├── llm_providers/
-│   ├── __init__.py         # imports et orchestration
-│   ├── vireonix.py         # client Vireonix
-│   └── ollama.py           # client Ollama
+│   ├── __init__.py         # imports and orchestration
+│   ├── vireonix.py         # Vireonix client
+│   └── ollama.py           # Ollama client
 ```
 
-### Diagramme de décision LLM
+### LLM decision diagram
 
 ```mermaid
 flowchart TD
-    A["Appel call_llm(prompt)"] --> B{"Vireonix configuré ?"}
-    B -->|Non| C["Essai Ollama"]
-    B -->|Oui| D["Tentative Vireonix"]
-    D --> E{"Réponse valide ?"}
-    E -->|Oui| F["Retourner réponse"]
-    E -->|Non| G{"Erreur retryable ? 429 / 5xx"}
-    G -->|Oui| H["Retry Vireonix"]
-    G -->|Non| C
-    H --> I{"2e essai réussi ?"}
-    I -->|Oui| F
-    I -->|Non| C
-    C --> J{"Ollama répond ?"}
-    J -->|Oui| K["Retourner réponse Ollama"]
-    J -->|Non| L["Erreur finale: aucun fournisseur disponible"]
+    A["Call call_llm(prompt)"] --> B{"Vireonix configured?"}
+    B -->|No| C["Try Ollama"]
+    B -->|Yes| D["Attempt Vireonix"]
+    D --> E{"Valid response?"}
+    E -->|Yes| F["Return response"]
+    E -->|No| G{"Retryable error? 429 / 5xx"}
+    G -->|Yes| H["Retry Vireonix"]
+    G -->|No| C
+    H --> I{"2nd attempt successful?"}
+    I -->|Yes| F
+    I -->|No| C
+    C --> J{"Ollama responds?"}
+    J -->|Yes| K["Return Ollama response"]
+    J -->|No| L["Final error: no provider available"]
 ```
 
-## 4. Pourquoi ce design ?
+## 4. Why this design?
 
-Le code a été structuré pour que les fonctions métier ne sachent pas lequel des LLM est utilisé.
+The code was structured so that the business-logic functions do not need to know which LLM is being used.
 
-Par exemple, un module qui synthétise une réponse ou extrait un nom de lieu n’a pas besoin d’écrire :
+For example, a module that synthesizes an answer or extracts a place name does not need to write:
 
 - `call_ollama(...)`
-- ou `call_vireonix(...)`
+- or `call_vireonix(...)`
 
-Il appelle simplement :
+It simply calls:
 
 - `call_llm(prompt)`
 
-Cela permet de garder :
+This keeps:
 
-- une seule logique de fallback
-- un point de contrôle central pour logs et diagnostics
-- un comportement cohérent sur toute l’application
+- a single fallback logic
+- a central control point for logging and diagnostics
+- consistent behavior across the whole application
 
-## 4. Le fonctionnement exact du fallback
+## 4. The exact fallback behavior
 
-La logique de fallback est :
+The fallback logic is:
 
 ```python
 for provider in ["vireonix", "ollama"]:
@@ -132,50 +132,50 @@ for provider in ["vireonix", "ollama"]:
 raise RuntimeError("All LLM providers failed")
 ```
 
-### Cas reconnus comme “échec”
+### Cases considered a "failure"
 
-Le routeur considère comme invalide une réponse qui est :
+The router considers a response invalid when it is:
 
-- vide
+- empty
 - `None`
 - `"none"`, `"null"`, etc.
-- non exploitable par le code
+- not usable by the code
 
-Du côté Vireonix, le client applique aussi une logique de retry sur les erreurs de type :
+On the Vireonix side, the client also applies a retry logic for errors of type:
 
 - `429`
 - `500`, `502`, `503`, `504`
-- `error.type` correspondant à `rate_limit_exceeded`, `server_error`, `internal_error`
+- `error.type` matching `rate_limit_exceeded`, `server_error`, `internal_error`
 
-En pratique, la règle est :
+In practice, the rule is:
 
-- 2 tentatives maximum pour Vireonix
-- backoff exponentiel très court
-- puis bascule vers Ollama
+- 2 attempts maximum for Vireonix
+- very short exponential backoff
+- then fall back to Ollama
 
-## 5. Les commandes qui utilisent le LLM
+## 5. Commands that use the LLM
 
-Les fonctions du bot qui passent par le routeur sont typiquement :
+The bot functions that go through the router are typically:
 
 - `extract_place_name(...)`
 - `build_search_query(...)`
 - `generate_answer(...)`
 - `translate(...)`
 
-Elles utilisent la même méthode : `call_llm(...)`.
+They all use the same method: `call_llm(...)`.
 
-Cela garantit qu’un échec d’un provider ne casse pas le flux complet du bot.
+This guarantees that a provider failure does not break the whole bot flow.
 
-## 6. Flux de recherche web
+## 6. Web search flow
 
-Pour `/search` ou pour une requête libre :
+For `/search` or for a free-form request:
 
-1. le bot reçoit un message texte
-2. le routeur LLM reformule la requête ou génère une réponse synthétique selon le besoin
-3. SearXNG récupère les résultats web
-4. le bot construit une réponse concise pour Meshtastic
+1. the bot receives a text message
+2. the LLM router rephrases the query or generates a synthetic answer as needed
+3. SearXNG fetches the web results
+4. the bot builds a concise answer for Meshtastic
 
-### Exemple de séquence
+### Example sequence
 
 ```text
 Meshtastic message
@@ -193,44 +193,44 @@ SearXNG query / answer generation
 Meshtastic reply
 ```
 
-## 7. Flux `/osm`
+## 7. `/osm` flow
 
-Pour `/osm`, le bot :
+For `/osm`, the bot:
 
-1. cherche un lieu via OpenStreetMap / Nominatim
-2. si nécessaire, lance une recherche web pour retrouver le bon nom du lieu
-3. appelle le LLM pour extraire le vrai nom propre depuis les résultats SearXNG
-4. refait une recherche OSM plus précise
-5. formatte le résultat avec nom, adresse et coordonnées
+1. looks up a place via OpenStreetMap / Nominatim
+2. if needed, runs a web search to find the correct place name
+3. calls the LLM to extract the actual proper name from the SearXNG results
+4. runs a more precise OSM search again
+5. formats the result with name, address and coordinates
 
-Le LLM est donc utilisé ici pour nettoyer une recherche de lieu, pas pour formater l’adresse finale.
+The LLM is therefore used here to clean up a place search, not to format the final address.
 
-## 8. Flux `/gps`
+## 8. `/gps` flow
 
-`/gps` ne dépend pas du LLM :
+`/gps` does not depend on the LLM:
 
-- le bot lit la position GPS du nœud
-- appelle Nominatim en reverse geocoding
-- renvoie `Long`, `Lat` et éventuellement l’adresse
+- the bot reads the node's GPS position
+- calls Nominatim for reverse geocoding
+- returns `Long`, `Lat` and, if available, the address
 
-## 9. Gestion des erreurs
+## 9. Error handling
 
-Le projet est volontairement tolérant aux pannes externes :
+The project is deliberately tolerant of external failures:
 
-- si le fournisseur principal est lent, il bascule
-- si la réponse est invalide, il bascule
-- si les deux échouent, le bot renvoie un message dégradé plutôt que de planter complètement
+- if the primary provider is slow, it falls back
+- if the response is invalid, it falls back
+- if both fail, the bot returns a degraded message instead of crashing completely
 
-C’est particulièrement important pour un système qui doit rester robuste sur un réseau radio LoRa, où la fiabilité et la tolérance aux erreurs sont plus importantes qu’une génération “parfaite” du premier coup.
+This is particularly important for a system that must stay robust on a LoRa radio network, where reliability and fault tolerance matter more than a "perfect" generation on the first try.
 
-## 10. Résumé
+## 10. Summary
 
-Le système est construit autour d’un principe simple :
+The system is built around a simple principle:
 
-- le bot n’appelle pas directement des LLMs dans le code métier
-- il appelle un routeur unique
-- ce routeur choisit automatiquement le meilleur backend disponible
-- Vireonix est le fournisseur prioritaire
-- Ollama est le secours local fiable
+- the bot never calls LLMs directly from business-logic code
+- it calls a single router
+- this router automatically picks the best available backend
+- Vireonix is the preferred provider
+- Ollama is the reliable local fallback
 
-C’est le bon compromis pour avoir un système qui reste utile même quand un service externe tombe en panne.
+This is the right trade-off to keep a system useful even when an external service goes down.
